@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When the Mountain Calls — ASCII Roguelike</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#0b0f14; color:#e8eef4; font-family:ui-monospace,Menlo,Consolas,monospace; }
+  #wrap { max-width:1280px; margin:0 auto; padding:14px 18px; }
+  header { display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; }
+  h1 { font-size:30px; margin:0; letter-spacing:1px; color:#ffd76a; }
+  h1 small { color:#9fb4c4; font-size:15px; letter-spacing:0; }
+  #seedbox { font-size:15px; color:#9fb4c4; }
+  #seedbox input { width:90px; background:#16202b; color:#ffd76a; border:1px solid #35506a; padding:4px 8px; font:inherit; }
+  #seedbox button { background:#23405c; color:#fff; border:1px solid #4a7396; padding:4px 12px; font:inherit; cursor:pointer; }
+  #banner { margin:10px 0; padding:10px 14px; font-size:19px; font-weight:bold; border:2px solid #ffd76a; color:#ffd76a; background:#1c1a0e; display:none; }
+  #banner.turned { border-color:#ff7a59; color:#ffb199; background:#241109; }
+  main { display:flex; gap:18px; align-items:flex-start; }
+  #mapbox { background:#0e1620; border:2px solid #35506a; padding:14px 18px; }
+  #map { font-size:30px; line-height:1.12; letter-spacing:4px; white-space:pre; margin:0; }
+  #map .wall{color:#5b7d99} #map .tree{color:#3fae6a} #map .floor{color:#3d4c5c}
+  #map .gate{color:#ffd76a;font-weight:bold} #map .hazard{color:#ff9d5c}
+  #map .ice{color:#8fd8ff} #map .gear{color:#7dffb0;font-weight:bold}
+  #map .foe{color:#ff5c5c;font-weight:bold} #map .quest{color:#ffe95c;font-weight:bold}
+  #map .home{color:#6ae2ff;font-weight:bold} #map .sign{color:#d8a7ff;font-weight:bold}
+  #map .me{color:#ffffff;background:#b8860b;font-weight:bold}
+  #map .threat{background:#7a1420;color:#fff;font-weight:bold}
+  aside { flex:1; min-width:340px; font-size:16px; line-height:1.45; }
+  .card { background:#101a26; border:1px solid #35506a; padding:10px 14px; margin-bottom:12px; }
+  .card h2 { margin:0 0 6px; font-size:15px; color:#8fd8ff; letter-spacing:2px; }
+  #hp { color:#ff7a7a; font-size:19px; } #quest { color:#ffe95c; font-weight:bold; font-size:18px; }
+  #clue { color:#d8a7ff; } #pack li b { color:#7dffb0; }
+  #pack { margin:4px 0; padding-left:20px; }
+  #choice { border:2px solid #ff5c5c; background:#260f14; display:none; }
+  #choice h2 { color:#ff8f8f; } #choice li b { color:#ffd76a; }
+  #choice ul { margin:4px 0; padding-left:20px; }
+  #log { color:#b9c9d6; min-height:96px; } #log div:last-child { color:#fff; font-weight:bold; }
+  #minimap { font-size:24px; line-height:1.25; letter-spacing:6px; white-space:pre; margin:0; }
+  #minimap .here{color:#ffd76a;font-weight:bold} #minimap .goal{color:#ffe95c} #minimap .seen{color:#7fa6c4} #minimap .unseen{color:#3d4c5c}
+  footer { color:#7d93a8; font-size:14px; margin-top:10px; line-height:1.6; }
+  footer b { color:#cfe0ee; }
+  #endcard { display:none; text-align:center; border:3px solid #ffd76a; background:#141b0e; padding:22px; margin:12px 0; }
+  #endcard h2 { font-size:34px; margin:0 0 8px; color:#ffd76a; }
+  #endcard.dead { border-color:#ff5c5c; background:#200d10; } #endcard.dead h2 { color:#ff8f8f; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>WHEN THE MOUNTAIN CALLS <small>an ASCII roguelike — nine regions, one quest, no second chances</small></h1>
+    <form id="seedbox">seed <input id="seed" aria-label="seed"> <button type="submit">new run</button></form>
+  </header>
+  <div id="banner" role="status"></div>
+  <div id="endcard"></div>
+  <main>
+    <section id="mapbox" aria-label="map"><pre id="map"></pre></section>
+    <aside>
+      <div class="card"><h2 id="where">REGION</h2>
+        <div id="hp"></div><div id="quest"></div><div id="clue"></div>
+      </div>
+      <div class="card" id="choice"></div>
+      <div class="card"><h2>PACK — 4 SLOTS, CHOOSE WHAT MATTERS</h2><ul id="pack"></ul></div>
+      <div class="card"><h2>THE PASS — 9 REGIONS</h2><pre id="minimap"></pre>
+        <div>@ you · ★ quest region · S home shrine (region 1)</div></div>
+      <div class="card"><h2>LOG</h2><div id="log"></div></div>
+    </aside>
+  </main>
+  <footer>
+    <b>Move/attack</b> arrows or WASD (bump a foe to strike) · <b>.</b> wait · <b>B</b> brace (−2 next hit) ·
+    <b>E</b> eat ration (+4) · <b>F</b> blow beast-horn · <b>X</b> drop last item · <b>R</b> restart seed<br>
+    Legend: <b>@</b> you <b>#</b> rock <b>T</b> pines <b>+</b> gate to next region <b>?</b> true clue <b>S</b> home shrine
+    <b>~</b> chasm (rope) <b>=</b> ice (crampons) <b>^</b> rockfall (pick) <b>g</b> wolf <b>w</b> wraith <b>O</b> troll
+    <b>B</b> Pass Beast <b>*</b> relic <b>%</b> curse — red tiles are where a foe strikes NEXT turn: step aside, brace, or trade blows.<br>
+    Credits: original ASCII art, code and design made for this bounty; no external assets, fonts or libraries.
+  </footer>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
